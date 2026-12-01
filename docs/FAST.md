@@ -105,6 +105,17 @@ python3 tools/build_wgt.py          # dist/StremioKFast-<version>.wgt
 
 Install it with Apps2Samsung's custom .wgt option, or with Tizen Studio.
 
+## Releasing
+
+Push a version tag and the **Release** workflow (`.github/workflows/release.yml`) builds the
+`.wgt` and publishes it as a GitHub release, with notes from `.github/release-notes.md`:
+```
+git tag v2.4.16-fast.2
+git push origin v2.4.16-fast.2
+```
+You can also run it from the **Actions** tab (*Release › Run workflow*) with the tag to publish.
+GitHub turns Actions off on forks until you enable them once in that tab.
+
 ## Updating from upstream StremioK
 
 **In this repository (git):**

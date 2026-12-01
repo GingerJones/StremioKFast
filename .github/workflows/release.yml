@@ -1,0 +1,45 @@
+# Builds the StremioK Fast .wgt and publishes it as a GitHub release.
+# Runs when a version tag is pushed (e.g. v2.4.16-fast.1), or by hand from the
+# Actions tab (Run workflow) with the tag to publish.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to build and publish (created on the default branch if missing), e.g. v2.4.16-fast.2'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Build the .wgt
+        run: python3 tools/build_wgt.py
+
+      - name: Write the release notes
+        run: |
+          VERSION=$(python3 -c "import re;print(re.search(r'<widget[^>]*?\sversion=\"([\d.]+)\"',open('config.xml').read(),re.S).group(1))")
+          WGT=$(basename dist/*.wgt)
+          sed -e "s/{VERSION}/$VERSION/g" -e "s/{WGT}/$WGT/g" .github/release-notes.md > dist/notes.md
+          cat dist/notes.md
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.wgt --clobber
+            gh release edit "$TAG" --notes-file dist/notes.md
+          else
+            gh release create "$TAG" dist/*.wgt --title "StremioK Fast ${TAG#v}" --notes-file dist/notes.md --target "$GITHUB_SHA"
+          fi
