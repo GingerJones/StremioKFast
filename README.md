@@ -1,3 +1,48 @@
+# StremioK Fast
+
+**A performance fork of [StremioK](https://github.com/Kepler75/StremioK) by Kepler75.**
+It's tuned for debrid streams (Real-Debrid and similar) on newer Samsung TVs, with faster
+seeking, reworked recap/intro skipping, and smoother resuming after a pause. It installs as a
+separate app, **StremioK Fast**, so it can sit next to the official StremioK.
+
+Everything else (the interface, addons, sync, IPTV, YouTube and the rest) is StremioK as-is.
+All credit for the app goes to its author. This fork only changes the parts listed below, and
+each change is marked `StremioK Fast` in the code.
+
+Based on StremioK **2.4.16**. Tested on the developer's side in a desktop browser and against a
+simulated TV player. Real-world use so far is on a 2024 Samsung S90D (Tizen 8).
+
+## How it differs from StremioK
+
+| Area | StremioK | StremioK Fast |
+|---|---|---|
+| **Buffer** | Normal (the TV's own), More (8/10 s), Most (15/20 s) | Adds **Fast (2 s)**, the default, and **Fastest (1 s)**: much quicker to play again after a seek |
+| **Debrid links** | Can play through StremioK's background relay (for subtitle trimming, audio reordering, second subtitles, audio delay), and read the file's tracks before starting ("Reading the file's headers…") | **Played straight from the debrid server**: no relay, no header reading. Hold OK on a source to use the relay anyway |
+| **Addon redirects** | The TV's player opens Torrentio's `/resolve/…` link, which redirects to Real-Debrid | The redirect is **followed once** before opening, so the player talks to Real-Debrid directly |
+| **Leave out other subtitle tracks** | Default "After a jump" on 2019+ TVs (reads headers and reopens on the first seek) | Default **Never** |
+| **Wait after a jump before playing** | (no such setting) | **New**: Off, or 100–2000 ms paused after a seek/skip before playing again |
+| **Recap & intro** | A separate prompt for each, shown once per episode for 9 s, first segment only. Could flicker or re-appear after skipping | **[Skip Recap + Intro] [Skip Recap]**: one button for both, plus one for just the current part. Offered again whenever you play or jump into a segment, every segment used, no flicker after a skip |
+| **After a long pause** | Jumps to the paused spot on play, which empties what the TV had loaded, so it buffers while playing and can jump forward | **New** default **Buffer while paused, play when ready**: loading starts as soon as you're back (any key, app focus, return from background), and play waits until it's ready. Also: play straight on, or StremioK's own |
+| **After a long pause, go back** | (no such setting) | **New**: Off, or 1–10 s back from where you paused |
+| **App identity** | `StremioK01`, service port 8099 | `StremKFst1`, port 8097, named "StremioK Fast" (installs side by side) |
+
+**What you give up on debrid streams** (unless you hold OK on a source): *Audio delay* and a
+file's *built-in second subtitle*, because both need the relay.
+
+Full details, how to check each change in *Settings › Diagnostics › Logs*, and how to update
+from upstream are in **[docs/FAST.md](docs/FAST.md)**.
+
+## Install StremioK Fast
+
+Build the `.wgt` with `python3 tools/build_wgt.py`. It writes `dist/StremioKFast-<version>.wgt`.
+Then install it with **Apps2Samsung**'s custom .wgt option, which signs it with your own Samsung
+certificate. Tizen Studio works too. The app has its own settings, so bring your addons in
+with *Settings › Content › Addons › Import addons from your Stremio account*.
+
+---
+
+*The original StremioK README follows.*
+
 # StremioK for Samsung Tizen TVs (Tizen 3.0+)
 
 StremioK is a from-scratch Stremio-addon streaming client for Samsung Tizen TVs.
