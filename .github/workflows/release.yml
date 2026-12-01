@@ -1,16 +1,21 @@
 # Builds the StremioK Fast .wgt and publishes it as a GitHub release.
-# Runs when a version tag is pushed (e.g. v2.4.16-fast.1), or by hand from the
-# Actions tab (Run workflow) with the tag to publish.
+# Runs when:
+#   - .github/RELEASE changes on main (it holds the tag to publish, e.g. v2.4.16-fast.1),
+#   - a version tag is pushed (e.g. v2.4.16-fast.2), or
+#   - by hand from the Actions tab (Release › Run workflow); the tag defaults to .github/RELEASE.
+# The release's tag is created on the commit it was built from.
 name: Release
 
 on:
   push:
+    branches: [main]
+    paths: ['.github/RELEASE']
     tags: ['v*']
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag to build and publish (created on the default branch if missing), e.g. v2.4.16-fast.2'
-        required: true
+        description: 'Tag to publish (empty: the one in .github/RELEASE), e.g. v2.4.16-fast.2'
+        required: false
 
 permissions:
   contents: write
@@ -35,8 +40,13 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
+          if [ -n "$INPUT_TAG" ]; then TAG="$INPUT_TAG"
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then TAG="$GITHUB_REF_NAME"
+          else TAG=$(tr -d ' \r\n' < .github/RELEASE); fi
+          case "$TAG" in v*) ;; *) echo "Not a version tag: '$TAG'"; exit 1 ;; esac
+          echo "Publishing $TAG"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/*.wgt --clobber
             gh release edit "$TAG" --notes-file dist/notes.md

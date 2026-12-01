@@ -107,14 +107,19 @@ Install it with Apps2Samsung's custom .wgt option, or with Tizen Studio.
 
 ## Releasing
 
-Push a version tag and the **Release** workflow (`.github/workflows/release.yml`) builds the
-`.wgt` and publishes it as a GitHub release, with notes from `.github/release-notes.md`:
-```
-git tag v2.4.16-fast.2
-git push origin v2.4.16-fast.2
-```
-You can also run it from the **Actions** tab (*Release › Run workflow*) with the tag to publish.
-GitHub turns Actions off on forks until you enable them once in that tab.
+The **Release** workflow (`.github/workflows/release.yml`) builds the `.wgt` and publishes it as a
+GitHub release, with notes from `.github/release-notes.md`. The release's tag is created on the
+commit it was built from. It runs when:
+
+- **`.github/RELEASE` changes on `main`.** The file holds the tag to publish, e.g.
+  `v2.4.16-fast.2`. Edit it, commit, push.
+- **A version tag is pushed** (`git tag v2.4.16-fast.2 && git push origin v2.4.16-fast.2`).
+- **You run it from the Actions tab** (*Release › Run workflow*). The tag defaults to the one in
+  `.github/RELEASE`.
+
+Publishing a tag that already has a release replaces its `.wgt` and notes.
+
+GitHub turns Actions off on forks until you enable them once in the **Actions** tab.
 
 ## Updating from upstream StremioK
 
