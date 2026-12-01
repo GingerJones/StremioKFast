@@ -17,7 +17,7 @@ simulated TV player. Real-world use so far is on a 2024 Samsung S90D (Tizen 8).
 | Area | StremioK | StremioK Fast |
 |---|---|---|
 | **Buffer** | Normal (the TV's own), More (8/10 s), Most (15/20 s) | Adds **Fast (2 s)**, the default, and **Fastest (1 s)**: much quicker to play again after a seek |
-| **Debrid links** | Can play through StremioK's background relay (for subtitle trimming, audio reordering, second subtitles, audio delay), and read the file's tracks before starting ("Reading the file's headers…") | **Played straight from the debrid server**: no relay, no header reading. Hold OK on a source to use the relay anyway |
+| **Debrid links** | Can play through StremioK's background relay (for subtitle trimming, audio reordering, second subtitles, audio delay), and read the file's tracks before starting ("Reading the file's headers…") | **Played straight from the debrid server**, unless the title needs the relay (a saved Audio delay, or a second subtitle you've turned on). Then just that title uses it. New setting to choose: when needed, not at the start, or always |
 | **Addon redirects** | The TV's player opens Torrentio's `/resolve/…` link, which redirects to Real-Debrid | The redirect is **followed once** before opening, so the player talks to Real-Debrid directly |
 | **Leave out other subtitle tracks** | Default "After a jump" on 2019+ TVs (reads headers and reopens on the first seek) | Default **Never** |
 | **Wait after a jump before playing** | (no such setting) | **New**: Off, or 100–2000 ms paused after a seek/skip before playing again |
@@ -26,15 +26,18 @@ simulated TV player. Real-world use so far is on a 2024 Samsung S90D (Tizen 8).
 | **After a long pause, go back** | (no such setting) | **New**: Off, or 1–10 s back from where you paused |
 | **App identity** | `StremioK01`, service port 8099 | `StremKFst1`, port 8097, named "StremioK Fast" (installs side by side) |
 
-**What you give up on debrid streams** (unless you hold OK on a source): *Audio delay* and a
-file's *built-in second subtitle*, because both need the relay.
+**Nothing is given up.** Audio delay and a built-in second subtitle still work: choosing them while
+watching reopens that playback through the relay at the same spot, and a title with a saved Audio
+delay (or with a second subtitle turned on) uses the relay from the start. Hold OK on a source ›
+*Play through StremioK's service* to use it for one playback.
 
 Full details, how to check each change in *Settings › Diagnostics › Logs*, and how to update
 from upstream are in **[docs/FAST.md](docs/FAST.md)**.
 
 ## Install StremioK Fast
 
-Build the `.wgt` with `python3 tools/build_wgt.py`. It writes `dist/StremioKFast-<version>.wgt`.
+Download the `.wgt` from the latest **[release](https://github.com/GingerJones/StremioKFast/releases/latest)**,
+or build it yourself with `python3 tools/build_wgt.py` (it writes `dist/StremioKFast-<version>.wgt`).
 Then install it with **Apps2Samsung**'s custom .wgt option, which signs it with your own Samsung
 certificate. Tizen Studio works too. The app has its own settings, so bring your addons in
 with *Settings › Content › Addons › Import addons from your Stremio account*.

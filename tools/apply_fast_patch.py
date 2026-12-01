@@ -33,13 +33,27 @@ PACKAGE_FILES = ['config.xml', 'index.html', 'tizenbrew.html', 'icon.png', 'css'
 # The changes: (file, old text, new text, how many times old must appear)
 # ---------------------------------------------------------------------------------------------
 FAST_HELPERS = r'''    // ---------- StremioK Fast ----------
-    // Debrid links play straight from the debrid service: never through StremioK's relay (unless
-    // you hold OK on a source to ask for it), no track reading before they open, and an addon's
-    // redirect link (Torrentio's /resolve/…) followed once before opening, so the TV's player
+    // Debrid links play straight from the debrid service, not through StremioK's relay, unless
+    // the title needs it (Settings › Playback › Seeking & buffering › Debrid links through
+    // StremioK's service): When needed (the default) — a saved Audio delay, a second subtitle,
+    // other subtitle tracks left out; Not at the start; or Always (StremioK's own). Hold OK on a
+    // source › Play through StremioK's service: that one playback through it. And an addon's
+    // redirect link (Torrentio's /resolve/…) is followed once before opening, so the TV's player
     // talks to the debrid server directly on every seek.
     var FAST_DIRECT = /real-debrid\.com|rdeb\.io|alldebrid|premiumize|torbox|debrid-link|\/resolve\/|\/playback\//i;
     var FAST_REDIRECT = /\/resolve\/|\/playback\//i;
-    function fastDirect(ctx) { return !!(ctx && !ctx.viaService && FAST_DIRECT.test('' + (ctx.url || ''))); }
+    function fastDebrid(ctx) { return !!(ctx && !ctx.viaService && FAST_DIRECT.test('' + (ctx.url || ''))); }
+    function fastRelayMode() { var m = P.playerCfg().debridRelay; return m === 'never' || m === 'always' ? m : 'needed'; }
+    // Played directly (true), or through the relay as StremioK would (false).
+    function fastDirect(ctx) {
+        if (!fastDebrid(ctx)) { return false; }
+        var mode = fastRelayMode();
+        if (mode === 'always') { return false; }
+        if (mode === 'never') { return true; }
+        return !(ctx._delay || ctx._sub2 >= 0 || ctx._blank);   // (needed: a feature this title uses)
+    }
+    // The file's tracks not read before it opens (they're only read for a second subtitle).
+    function fastNoRead(ctx) { return fastDebrid(ctx) && fastRelayMode() === 'never'; }
     function fastResolvable(ctx) {
         return !!(ctx && !ctx.viaService && !ctx.localFile && !ctx.yt && !ctx.trailer && !S.isLive &&
             /^https?:\/\//i.test('' + (ctx.url || '')) && FAST_REDIRECT.test('' + (ctx.url || '')));
@@ -280,7 +294,8 @@ EDITS = [
      "buffer: d.buffer === 'fastest' || d.buffer === 'normal' || d.buffer === 'more' || d.buffer === 'most' ? d.buffer : 'fast',\n"
      "            jumpDelay: JUMP_DELAYS.indexOf(+d.jumpDelay) !== -1 ? +d.jumpDelay : 0,   // (StremioK Fast: ms paused after a jump)\n"
      "            longPause: LONG_PAUSES.indexOf(d.longPause) !== -1 ? d.longPause : 'buffer',   // (StremioK Fast: play after a long pause)\n"
-     "            longBack: +d.longBack >= 0 && +d.longBack <= 10 ? Math.round(+d.longBack) : 0,   // (StremioK Fast: seconds back after a long pause)", 1),
+     "            longBack: +d.longBack >= 0 && +d.longBack <= 10 ? Math.round(+d.longBack) : 0,   // (StremioK Fast: seconds back after a long pause)\n"
+     "            debridRelay: d.debridRelay === 'never' || d.debridRelay === 'always' ? d.debridRelay : 'needed',   // (StremioK Fast: debrid links through the service)", 1),
     ('js/player-store.js', '    var SEEK_STEPS = [5, 10, 15, 30];',
      '    var SEEK_STEPS = [5, 10, 15, 30];\n    var JUMP_DELAYS = [0, 100, 250, 500, 750, 1000, 1500, 2000];   // (StremioK Fast)\n'
      "    var LONG_PAUSES = ['buffer', 'on', 'same'];   // (StremioK Fast)", 1),
@@ -288,26 +303,27 @@ EDITS = [
     # --- Settings › Seeking & buffering: the new Buffer choices and "Wait after a jump" ---
     ('js/view-settings.js',
      "return { seek: '' + c.seek, buffer: c.buffer, reconnect: c.reconnect, hls: c.hls, fileInfo: c.fileInfo, blank: c.blank }; },",
-     "return { seek: '' + c.seek, buffer: c.buffer, jumpDelay: '' + c.jumpDelay, longPause: c.longPause, longBack: '' + c.longBack, reconnect: c.reconnect, hls: c.hls, fileInfo: c.fileInfo, blank: c.blank }; },", 1),
+     "return { seek: '' + c.seek, buffer: c.buffer, jumpDelay: '' + c.jumpDelay, longPause: c.longPause, longBack: '' + c.longBack, debridRelay: c.debridRelay, reconnect: c.reconnect, hls: c.hls, fileInfo: c.fileInfo, blank: c.blank }; },", 1),
     ('js/view-settings.js',
      "Player.setPlayerCfg({ seek: +cfg.seek || 10, buffer: cfg.buffer, reconnect: cfg.reconnect,",
-     "Player.setPlayerCfg({ seek: +cfg.seek || 10, buffer: cfg.buffer, jumpDelay: +cfg.jumpDelay || 0, longPause: cfg.longPause, longBack: +cfg.longBack || 0, reconnect: cfg.reconnect,", 1),
+     "Player.setPlayerCfg({ seek: +cfg.seek || 10, buffer: cfg.buffer, jumpDelay: +cfg.jumpDelay || 0, longPause: cfg.longPause, longBack: +cfg.longBack || 0, debridRelay: cfg.debridRelay, reconnect: cfg.reconnect,", 1),
     ('js/view-settings.js',
      "        wrap.appendChild(subPickRow(U.t('Buffer'), [['normal', U.t('Normal (the TV’s own)')], ['more', U.t('More')], ['most', U.t('Most')]], 'buffer', store));\n",
      "        wrap.appendChild(subPickRow(U.t('Buffer'), [['fastest', U.t('Fastest (1 s)')], ['fast', U.t('Fast (2 s)')], ['normal', U.t('Normal (the TV’s own)')], ['more', U.t('More')], ['most', U.t('Most')]], 'buffer', store));\n"
      "        wrap.appendChild(subPickRow(U.t('Wait after a jump before playing'), [['0', U.t('Off (play at once)')], ['100', '100 ms'], ['250', '250 ms'], ['500', '500 ms'], ['750', '750 ms'], ['1000', '1000 ms'], ['1500', '1500 ms'], ['2000', '2000 ms']], 'jumpDelay', store));   // (StremioK Fast)\n"
      "        wrap.appendChild(subPickRow(U.t('After a long pause'), [['buffer', U.t('Buffer while paused, play when ready')], ['on', U.t('Play straight on (no reload)')], ['same', U.t('Reload at the same place (StremioK’s own)')]], 'longPause', store));   // (StremioK Fast)\n"
-     "        wrap.appendChild(subPickRow(U.t('After a long pause, go back'), [['0', U.t('Off (exactly where it paused)')], ['1', '1 s'], ['2', '2 s'], ['3', '3 s'], ['4', '4 s'], ['5', '5 s'], ['6', '6 s'], ['7', '7 s'], ['8', '8 s'], ['9', '9 s'], ['10', '10 s']], 'longBack', store));   // (StremioK Fast)\n", 1),
+     "        wrap.appendChild(subPickRow(U.t('After a long pause, go back'), [['0', U.t('Off (exactly where it paused)')], ['1', '1 s'], ['2', '2 s'], ['3', '3 s'], ['4', '4 s'], ['5', '5 s'], ['6', '6 s'], ['7', '7 s'], ['8', '8 s'], ['9', '9 s'], ['10', '10 s']], 'longBack', store));   // (StremioK Fast)\n"
+     "        wrap.appendChild(subPickRow(U.t('Debrid links through StremioK’s service'), [['needed', U.t('When a title needs it (Audio delay, second subtitle)')], ['never', U.t('Not at the start (fastest; change them while watching)')], ['always', U.t('Always (StremioK’s own)')]], 'debridRelay', store));   // (StremioK Fast)\n", 1),
 
     # --- No "Reading the file's headers…" + reopen on the first jump: Leave out other subtitle tracks
     #     defaults to Never on 2019+ TVs (still selectable in Settings) ---
     ('js/player-store.js', ": oldPlayer() ? 'many' : 'jump',", ": oldPlayer() ? 'many' : 'never',", 1),
 
-    # --- Debrid links: never through the relay, no track reading before opening ---
+    # --- Debrid links: through the relay only when the title needs it (or as set) ---
     ('js/player-core.js', '    function fileViaService(ctx) {\n',
      FAST_HELPERS + '    function fileViaService(ctx) {\n        if (fastDirect(ctx)) { return false; }   // (StremioK Fast)\n', 1),
     ('js/player-core.js', '        if (!sub2Wanted(ctx) && !audioWanted(ctx)) { then(); return; }',
-     '        if ((!sub2Wanted(ctx) && !audioWanted(ctx)) || fastDirect(ctx)) { then(); return; }', 1),
+     '        if ((!sub2Wanted(ctx) && !audioWanted(ctx)) || fastNoRead(ctx)) { then(); return; }', 1),
 
     # --- An addon's redirect followed once before opening; the player opens the final link ---
     ('js/player-core.js',

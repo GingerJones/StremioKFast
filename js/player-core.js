@@ -1754,7 +1754,7 @@ var PlayerParts = {};
         return !!(c.lang && c.lang !== 'default' && !ctx._audioOrder && useAV && maybeMkv(ctx) && netSub2(ctx));
     }
     function sub2Before(ctx, then) {
-        if ((!sub2Wanted(ctx) && !audioWanted(ctx)) || fastDirect(ctx)) { then(); return; }
+        if ((!sub2Wanted(ctx) && !audioWanted(ctx)) || fastNoRead(ctx)) { then(); return; }
         var job = fileInfoAsk(ctx, true);
         if (!job || _miSeen.get(job.key)) { then(); return; }
         var done = false;
@@ -2299,13 +2299,27 @@ var PlayerParts = {};
     // the home network as Local-network links from internet addons says; the service not
     // answering: as it is.
     // ---------- StremioK Fast ----------
-    // Debrid links play straight from the debrid service: never through StremioK's relay (unless
-    // you hold OK on a source to ask for it), no track reading before they open, and an addon's
-    // redirect link (Torrentio's /resolve/…) followed once before opening, so the TV's player
+    // Debrid links play straight from the debrid service, not through StremioK's relay, unless
+    // the title needs it (Settings › Playback › Seeking & buffering › Debrid links through
+    // StremioK's service): When needed (the default) — a saved Audio delay, a second subtitle,
+    // other subtitle tracks left out; Not at the start; or Always (StremioK's own). Hold OK on a
+    // source › Play through StremioK's service: that one playback through it. And an addon's
+    // redirect link (Torrentio's /resolve/…) is followed once before opening, so the TV's player
     // talks to the debrid server directly on every seek.
     var FAST_DIRECT = /real-debrid\.com|rdeb\.io|alldebrid|premiumize|torbox|debrid-link|\/resolve\/|\/playback\//i;
     var FAST_REDIRECT = /\/resolve\/|\/playback\//i;
-    function fastDirect(ctx) { return !!(ctx && !ctx.viaService && FAST_DIRECT.test('' + (ctx.url || ''))); }
+    function fastDebrid(ctx) { return !!(ctx && !ctx.viaService && FAST_DIRECT.test('' + (ctx.url || ''))); }
+    function fastRelayMode() { var m = P.playerCfg().debridRelay; return m === 'never' || m === 'always' ? m : 'needed'; }
+    // Played directly (true), or through the relay as StremioK would (false).
+    function fastDirect(ctx) {
+        if (!fastDebrid(ctx)) { return false; }
+        var mode = fastRelayMode();
+        if (mode === 'always') { return false; }
+        if (mode === 'never') { return true; }
+        return !(ctx._delay || ctx._sub2 >= 0 || ctx._blank);   // (needed: a feature this title uses)
+    }
+    // The file's tracks not read before it opens (they're only read for a second subtitle).
+    function fastNoRead(ctx) { return fastDebrid(ctx) && fastRelayMode() === 'never'; }
     function fastResolvable(ctx) {
         return !!(ctx && !ctx.viaService && !ctx.localFile && !ctx.yt && !ctx.trailer && !S.isLive &&
             /^https?:\/\//i.test('' + (ctx.url || '')) && FAST_REDIRECT.test('' + (ctx.url || '')));

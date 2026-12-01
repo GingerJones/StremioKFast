@@ -15,10 +15,21 @@ back to Fast or Normal if seeks stutter.
 
 **Debrid links play directly.** StremioK can send a file through its background relay (a Node
 service on the TV) to trim subtitle tracks, reorder audio, add a second subtitle or delay audio.
-Every seek then goes through that middleman. For debrid links (Real-Debrid, AllDebrid,
-Premiumize, TorBox, Debrid-Link, and addon `/resolve/` or `/playback/` links) StremioK Fast never
-uses the relay, and skips reading the file's tracks before starting. Hold OK on a source to use
-the relay anyway.
+Every seek then goes through that middleman. Debrid links (Real-Debrid, AllDebrid, Premiumize,
+TorBox, Debrid-Link, and addon `/resolve/` or `/playback/` links) are played straight from the
+debrid server, unless the title needs the relay.
+
+*Settings › Playback › Seeking & buffering › Debrid links through StremioK's service*:
+
+| Choice | What happens |
+|---|---|
+| **When a title needs it** (default) | Direct, unless the title has a saved *Audio delay*, you've turned on a *second subtitle*, or *Leave out other subtitle tracks* applies. Then that title uses the relay from the start |
+| **Not at the start** | Always starts direct, which is fastest. A saved Audio delay or second subtitle isn't applied at the start |
+| **Always** | StremioK's own behaviour |
+
+With any choice, changing *Audio delay* or picking a built-in *second subtitle* while watching
+reopens that playback through the relay at the same spot. Holding OK on a source and choosing
+*Play through StremioK's service* uses the relay for that one playback.
 
 **Addon redirects followed once.** Torrentio's links (`…/resolve/realdebrid/…`) redirect to the
 real Real-Debrid file. StremioK Fast follows the redirect once, stopping as soon as the headers

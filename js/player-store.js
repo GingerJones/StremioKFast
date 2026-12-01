@@ -274,6 +274,7 @@
             jumpDelay: JUMP_DELAYS.indexOf(+d.jumpDelay) !== -1 ? +d.jumpDelay : 0,   // (StremioK Fast: ms paused after a jump)
             longPause: LONG_PAUSES.indexOf(d.longPause) !== -1 ? d.longPause : 'buffer',   // (StremioK Fast: play after a long pause)
             longBack: +d.longBack >= 0 && +d.longBack <= 10 ? Math.round(+d.longBack) : 0,   // (StremioK Fast: seconds back after a long pause)
+            debridRelay: d.debridRelay === 'never' || d.debridRelay === 'always' ? d.debridRelay : 'needed',   // (StremioK Fast: debrid links through the service)
             reconnect: d.reconnect === 'off' || d.reconnect === 'always' ? d.reconnect : 'few',
             phone: d.phone === 'infuse' || d.phone === 'link' ? d.phone : 'vlc',   // (Continue on phone: what the QR opens)
             hls: d.hls === 'off' || d.hls === 'all' ? d.hls : 'headers',   // (HLS through StremioK's service: see player-core's viaService; Off only when picked)
