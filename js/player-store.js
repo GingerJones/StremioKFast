@@ -260,6 +260,8 @@
     // reconnect: a live channel that drops, 'off' | 'few' | 'always' (see player-core's liveDropped)
     // (Settings › Playback › Seeking & buffering)
     var SEEK_STEPS = [5, 10, 15, 30];
+    var JUMP_DELAYS = [0, 100, 250, 500, 750, 1000, 1500, 2000];   // (StremioK Fast)
+    var LONG_PAUSES = ['buffer', 'on', 'same'];   // (StremioK Fast)
     // A Tizen 3 or 4 TV (2017–2018): its player chokes on an MKV's many subtitle tracks even
     // played straight through (#30: 50 SRT tracks, the picture breaking up at the same busy
     // minutes every time, subtitles on or not), so Leave out other subtitle tracks is More than 5
@@ -268,7 +270,10 @@
     function playerCfg() {
         var d = U.store.get(PLAYERCFG_KEY, {}) || {};
         return { aspect: d.aspect || 'fit', seek: SEEK_STEPS.indexOf(+d.seek) !== -1 ? +d.seek : 10,
-            buffer: d.buffer === 'more' || d.buffer === 'most' ? d.buffer : 'normal',
+            buffer: d.buffer === 'fastest' || d.buffer === 'normal' || d.buffer === 'more' || d.buffer === 'most' ? d.buffer : 'fast',
+            jumpDelay: JUMP_DELAYS.indexOf(+d.jumpDelay) !== -1 ? +d.jumpDelay : 0,   // (StremioK Fast: ms paused after a jump)
+            longPause: LONG_PAUSES.indexOf(d.longPause) !== -1 ? d.longPause : 'buffer',   // (StremioK Fast: play after a long pause)
+            longBack: +d.longBack >= 0 && +d.longBack <= 10 ? Math.round(+d.longBack) : 0,   // (StremioK Fast: seconds back after a long pause)
             reconnect: d.reconnect === 'off' || d.reconnect === 'always' ? d.reconnect : 'few',
             phone: d.phone === 'infuse' || d.phone === 'link' ? d.phone : 'vlc',   // (Continue on phone: what the QR opens)
             hls: d.hls === 'off' || d.hls === 'all' ? d.hls : 'headers',   // (HLS through StremioK's service: see player-core's viaService; Off only when picked)
@@ -277,7 +282,7 @@
             // as it starts, so only when chosen)
             fileInfo: d.fileInfo === 'all' || d.fileInfo === 'off' ? d.fileInfo : 'usb',
             // (an MKV's other subtitle tracks left out through the service: player-core's blankFits)
-            blank: d.blank === 'always' || d.blank === 'many' || d.blank === 'never' || d.blank === 'jump' ? d.blank : oldPlayer() ? 'many' : 'jump',
+            blank: d.blank === 'always' || d.blank === 'many' || d.blank === 'never' || d.blank === 'jump' ? d.blank : oldPlayer() ? 'many' : 'never',
             // (Settings › Playback › Player screen: BACK leaves at once, or asks first ('twice');
             // the time on the bar: the length and "Ends", or what's left (−mm:ss), or both)
             back: d.back === 'twice' || d.back === 'osd' ? d.back : 'once',   // (Player screen › BACK while a video plays: at once, press twice, or the bar first)

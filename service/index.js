@@ -91,7 +91,7 @@ var urllib = require('url');
 var StringDecoder = require('string_decoder').StringDecoder;
 
 var UNDER_TIZENBREW = typeof __filename === 'undefined';   // TizenBrew's sandbox has no module paths
-var PORT = UNDER_TIZENBREW ? 8098 : 8099;
+var PORT = UNDER_TIZENBREW ? 8098 : 8097;
 var TIMEOUT_MS = 15000;              // any single upstream request
 var MAX_BODY = 8 * 1024 * 1024;      // a YouTube page is ~1-2 MB; anything far bigger is wrong
 var CACHE_MAX = 50;                  // resolved pages kept
@@ -1092,7 +1092,7 @@ function appDirs() {
             if (/^[\w.-]{1,64}$/.test(pkg)) { tries.push('/opt/usr/home/owner/apps_rw/' + pkg + '/data'); }
         }
     }
-    if (!UNDER_TIZENBREW) { tries.push('/opt/usr/home/owner/apps_rw/StremioK01/data'); }
+    if (!UNDER_TIZENBREW) { tries.push('/opt/usr/home/owner/apps_rw/StremKFst1/data'); }
     return tries;
 }
 function tokenDir() {

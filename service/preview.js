@@ -14,7 +14,7 @@ function dataDir() {
     try {
         if (typeof __filename === 'string') { var i = __filename.indexOf('/res/wgt/'); if (i !== -1) { return __filename.slice(0, i) + '/data'; } }
     } catch (e) {}
-    return '/opt/usr/apps/StremioK01/data';
+    return '/opt/usr/apps/StremKFst1/data';
 }
 function done() { try { tizen.application.getCurrentApplication().exit(); } catch (e) {} }
 var _ran = false;

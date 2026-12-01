@@ -125,6 +125,37 @@
         _skip.timer = setTimeout(hideSkip, 9000);
     }
 
+    // ---------- StremioK Fast: recap & intro prompt ----------
+    // [Skip Recap + Intro] [Skip Recap]: the first button skips everything that follows on, the
+    // one beside it just this part. One button when there's only this part. LEFT / RIGHT choose,
+    // OK skips, BACK hides it (it comes back when you jump into a segment). Skipping on its own
+    // (Settings › Playback › Skipping) counts down on the first button.
+    function showOpening(cur, end, both) {
+        var here = cur.type === 'recap' ? U.t('Skip Recap') : U.t('Skip Intro');
+        var buttons = [], target = end > cur.end + 0.5 ? end : cur.end;
+        function jump(to) { return function () { hideSkip(); P.fastSkipped(to); seekTo(to); }; }
+        if (target > cur.end) {
+            buttons.push({ label: both ? U.t('Skip Recap + Intro') : U.t('Skip All'), run: jump(target) });
+            buttons.push({ label: here, run: jump(cur.end) });
+        } else {
+            buttons.push({ label: here, run: jump(cur.end) });
+        }
+        hideSkip();
+        var auto = autoSkipSecs();
+        if (auto) {
+            var base = buttons[0].label;
+            buttons[0].label = base + ' · ' + auto;
+            if (buttons.length === 1) { buttons.push({ label: U.t('Cancel'), run: function () { hideSkip(); } }); }
+            _skip = { type: 'opening', buttons: buttons, idx: 0, timer: null, countdown: { secs: auto, from: S.cur, seg: { end: target }, base: base } };
+            renderSkip();
+            return;
+        }
+        var me = _skip = { type: 'opening', buttons: buttons, idx: 0, timer: null };
+        me.timer = setTimeout(function () { if (_skip === me) { hideSkip(); } }, 10000);
+        renderSkip();
+    }
+    function hideOpening() { if (_skip && _skip.type === 'opening') { hideSkip(); } }
+
     function autoNextSecs() {
         try { return (typeof Stremio !== 'undefined' && Stremio.getPrefs) ? (+Stremio.getPrefs().autoNext || 0) : 0; } catch (e) { return 0; }
     }
@@ -140,7 +171,7 @@
         var left = Math.ceil(cd.secs - (S.cur - cd.from) - 0.001);
         if (left <= 0) {
             if (cd.run) { cd.run(); return; }   // (the next episode)
-            seekTo(cd.seg.end); hideSkip(); return;
+            if (_skip.type === 'opening') { P.fastSkipped(cd.seg.end); } seekTo(cd.seg.end); hideSkip(); return;
         }
         var label = cd.base + ' · ' + left;
         if (_skip.buttons[0].label !== label) { _skip.buttons[0].label = label; renderSkip(); }
@@ -1458,7 +1489,7 @@
     P.barShown = function () { return _barOpen; };
     P.menuOpen = menuOpen; P.scrubbing = scrubbing; P.skipShown = skipShown; P.resetControls = resetControls;
     P.rootMenu = rootMenu;
-    P.closeControls = closeControls; P.showSkip = showSkip; P.skipTick = skipTick; P.renderScrub = renderScrub; P.topMenu = topMenu;
+    P.closeControls = closeControls; P.showOpening = showOpening; P.hideOpening = hideOpening; P.showSkip = showSkip; P.skipTick = skipTick; P.renderScrub = renderScrub; P.topMenu = topMenu;
     P.closeMenu = closeMenu; P.pushMenu = pushMenu; P.popMenu = popMenu; P.replaceTop = replaceTop; P.applyAspect = applyAspect;
     P.openChannels = openChannels; P.closeChannels = closeChannels; P.channelsShown = function () { return !!_chl; };
     P.handleKey = handleKey; P.ytLinksTick = ytLinksTick; P.phoneLink = phoneLink;

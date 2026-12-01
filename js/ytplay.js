@@ -19,7 +19,7 @@ var YTPlay = (function () {
         return 'browser';
     }
     var MODE = installMode();
-    var PORT = MODE === 'tizenbrew' ? 8098 : 8099;   // (the service picks the same, see service/index.js)
+    var PORT = MODE === 'tizenbrew' ? 8098 : 8097;   // (the service picks the same, see service/index.js)
     var PROXY = 'http://localhost:' + PORT;
 
     // The playable HLS URL for a YouTube page (served by the service).

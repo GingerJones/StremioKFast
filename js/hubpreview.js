@@ -7,7 +7,7 @@
    emptied. The sideloaded app only: TizenBrew runs no such service. Global namespace: HubPreview */
 var HubPreview = (function () {
     'use strict';
-    var SERVICE = 'StremioK01.service', EVERY_MS = 10 * 60 * 1000, SENT_KEY = 'stremiok.homepreview';
+    var SERVICE = 'StremKFst1.service', EVERY_MS = 10 * 60 * 1000, SENT_KEY = 'stremiok.homepreview';
     // Sent counts only once the preview service says the TV took them (SENT_KEY); a try is kept
     // apart (_tried), for the 10 minutes between sends; a failure is tried again later (RETRY_MS).
     var RETRY_MS = [60000, 300000, 900000], _tried = null, _fails = 0;

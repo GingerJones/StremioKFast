@@ -2890,10 +2890,13 @@
     var BLANKS = [['always', U.t('Always')], ['many', U.t('More than 5 subtitle tracks')], ['jump', U.t('After a jump (more than 5)')], ['never', U.t('Never')]];
     function settingsSeeking(wrap) {
         wrap.appendChild(U.el('h2', null, U.t('Seeking & buffering')));
-        var store = { get: function () { var c = Player.playerCfg(); return { seek: '' + c.seek, buffer: c.buffer, reconnect: c.reconnect, hls: c.hls, fileInfo: c.fileInfo, blank: c.blank }; },
-            set: function (cfg) { Player.setPlayerCfg({ seek: +cfg.seek || 10, buffer: cfg.buffer, reconnect: cfg.reconnect, hls: cfg.hls, fileInfo: cfg.fileInfo, blank: cfg.blank }); } };
+        var store = { get: function () { var c = Player.playerCfg(); return { seek: '' + c.seek, buffer: c.buffer, jumpDelay: '' + c.jumpDelay, longPause: c.longPause, longBack: '' + c.longBack, reconnect: c.reconnect, hls: c.hls, fileInfo: c.fileInfo, blank: c.blank }; },
+            set: function (cfg) { Player.setPlayerCfg({ seek: +cfg.seek || 10, buffer: cfg.buffer, jumpDelay: +cfg.jumpDelay || 0, longPause: cfg.longPause, longBack: +cfg.longBack || 0, reconnect: cfg.reconnect, hls: cfg.hls, fileInfo: cfg.fileInfo, blank: cfg.blank }); } };
         wrap.appendChild(subPickRow(U.t('Seek step'), [['5', '5 s'], ['10', '10 s'], ['15', '15 s'], ['30', '30 s']], 'seek', store));
-        wrap.appendChild(subPickRow(U.t('Buffer'), [['normal', U.t('Normal (the TV’s own)')], ['more', U.t('More')], ['most', U.t('Most')]], 'buffer', store));
+        wrap.appendChild(subPickRow(U.t('Buffer'), [['fastest', U.t('Fastest (1 s)')], ['fast', U.t('Fast (2 s)')], ['normal', U.t('Normal (the TV’s own)')], ['more', U.t('More')], ['most', U.t('Most')]], 'buffer', store));
+        wrap.appendChild(subPickRow(U.t('Wait after a jump before playing'), [['0', U.t('Off (play at once)')], ['100', '100 ms'], ['250', '250 ms'], ['500', '500 ms'], ['750', '750 ms'], ['1000', '1000 ms'], ['1500', '1500 ms'], ['2000', '2000 ms']], 'jumpDelay', store));   // (StremioK Fast)
+        wrap.appendChild(subPickRow(U.t('After a long pause'), [['buffer', U.t('Buffer while paused, play when ready')], ['on', U.t('Play straight on (no reload)')], ['same', U.t('Reload at the same place (StremioK’s own)')]], 'longPause', store));   // (StremioK Fast)
+        wrap.appendChild(subPickRow(U.t('After a long pause, go back'), [['0', U.t('Off (exactly where it paused)')], ['1', '1 s'], ['2', '2 s'], ['3', '3 s'], ['4', '4 s'], ['5', '5 s'], ['6', '6 s'], ['7', '7 s'], ['8', '8 s'], ['9', '9 s'], ['10', '10 s']], 'longBack', store));   // (StremioK Fast)
         wrap.appendChild(subPickRow(U.t('HLS through StremioK’s service'), HLS_ROUTES, 'hls', store));
         wrap.appendChild(subPickRow(U.t('Read the file’s details'), FILE_INFOS, 'fileInfo', store));   // (its codec, HDR, tracks and their names: player-core's fileInfoAsk)
         wrap.appendChild(subPickRow(U.t('Leave out other subtitle tracks'), BLANKS, 'blank', store));
